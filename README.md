@@ -31,6 +31,7 @@ client = Client(
 # Create a payment
 payment = client.create_payment(
     order_id='ORDER_001',
+    currency='CNY',
     amount=100.00,
     notify_url='https://your-site.com/webhook',
     chain_type='BSC'
@@ -62,6 +63,7 @@ client = Client(
 
 payment = client.create_payment(
     order_id='ORDER_001',
+    currency='CNY',
     amount=100.00,
     notify_url='https://example.com/webhook',
     redirect_url='https://example.com/success',  # Optional
@@ -147,6 +149,7 @@ async def main():
     # Create payment
     payment = await client.create_payment(
         order_id='ORDER_001',
+        currency='CNY',
         amount=100.00,
         notify_url='https://example.com/webhook'
     )
@@ -165,6 +168,7 @@ asyncio.run(main())
 async with AsyncClient(api_key='xxx', api_secret='secret') as client:
     payment = await client.create_payment(
         order_id='ORDER_001',
+        currency='CNY',
         amount=100.00,
         notify_url='https://example.com/webhook'
     )
@@ -191,6 +195,7 @@ def create_payment():
 
     payment = client.create_payment(
         order_id=f"ORD_{data['order_id']}",
+        currency=data['currency'],
         amount=data['amount'],
         notify_url=f"{request.host_url}webhooks/cryptomepay"
     )
@@ -230,6 +235,7 @@ def create_payment(request):
 
     payment = client.create_payment(
         order_id=f"ORD_{data['order_id']}",
+        currency=data['currency'],
         amount=data['amount'],
         notify_url=request.build_absolute_uri('/webhooks/cryptomepay/')
     )
@@ -266,6 +272,7 @@ client = AsyncClient(
 async def create_payment(order_id: str, amount: float):
     payment = await client.create_payment(
         order_id=order_id,
+        currency='CNY',
         amount=amount,
         notify_url='https://example.com/webhooks/cryptomepay'
     )
@@ -318,6 +325,7 @@ client = Client(api_key='xxx', api_secret='secret')
 try:
     payment = client.create_payment(
         order_id='ORDER_001',
+        currency='CNY',
         amount=100.00,
         notify_url='https://example.com/webhook'
     )
@@ -337,7 +345,7 @@ except CryptomePayError as e:
 
 | Method | Description |
 |--------|-------------|
-| `create_payment(order_id, amount, notify_url, ...)` | Create a new payment |
+| `create_payment(order_id, amount, currency, notify_url, ...)` | Create a new payment |
 | `query_payment_by_trade_id(trade_id)` | Query payment by trade_id |
 | `query_payment_by_order_id(order_id)` | Query payment by order_id |
 | `list_orders(page, page_size, ...)` | List orders with filters |

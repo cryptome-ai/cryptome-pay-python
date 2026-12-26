@@ -34,6 +34,7 @@ class AsyncClient:
 
             payment = await client.create_payment(
                 order_id='ORDER_001',
+                currency='CNY',
                 amount=100.00,
                 notify_url='https://example.com/webhook'
             )
@@ -97,6 +98,7 @@ class AsyncClient:
         self,
         order_id: str,
         amount: float,
+        currency: str,
         notify_url: str,
         redirect_url: Optional[str] = None,
         chain_type: Optional[str] = None
@@ -106,7 +108,8 @@ class AsyncClient:
 
         Args:
             order_id: Your unique order ID
-            amount: Payment amount in CNY
+            amount: Payment amount in the specified currency
+            currency: USDT, USD or CNY
             notify_url: Webhook callback URL
             redirect_url: Redirect URL after payment (optional)
             chain_type: Blockchain network (optional)
@@ -115,6 +118,8 @@ class AsyncClient:
             API response dict
         """
         import time
+        if currency not in ('USDT', 'USD', 'CNY'):
+            raise ValueError('currency must be USDT, USD or CNY')
         timestamp = str(int(time.time()))
         nonce = self._generate_nonce()
 
@@ -122,6 +127,7 @@ class AsyncClient:
             'api_key': self.api_key,
             'timestamp': timestamp,
             'nonce': nonce,
+            'currency': currency,
             'order_id': order_id,
             'amount': f'{amount:.2f}',
             'notify_url': notify_url,
@@ -136,8 +142,9 @@ class AsyncClient:
 
         body = {
             'api_key': self.api_key,
-            'timestamp': timestamp,
+            'timestamp': int(timestamp),
             'nonce': nonce,
+            'currency': currency,
             'order_id': order_id,
             'amount': amount,
             'notify_url': notify_url,
@@ -219,6 +226,8 @@ class AsyncClient:
                     params[k] = f'{float(v):.4f}'
                 except (ValueError, TypeError):
                     params[k] = str(v)
+            elif isinstance(v, bool):
+                params[k] = str(v).lower()
             else:
                 params[k] = str(v)
 
@@ -245,22 +254,7 @@ class AsyncClient:
 
     def _generate_signature(self, params: Dict[str, str]) -> str:
         """Generate HMAC-SHA256 signature."""
-        # Filter and sort
-        filtered = {
-            k: v for k, v in params.items()
-            if k != 'signature' and v not in ('', None)
-        }
-        sorted_params = sorted(filtered.items())
-
-        # Build query string
-        query_string = urlencode(sorted_params)
-
-        # Generate HMAC-SHA256
-        return hmac.new(
-            self.api_secret.encode(),
-            query_string.encode(),
-            hashlib.sha256
-        ).hexdigest()
+        return self._calculate_signature(params)
 
     def _generate_nonce(self) -> str:
         """Generate a random nonce string."""

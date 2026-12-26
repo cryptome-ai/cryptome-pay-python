@@ -3,7 +3,7 @@
 import pytest
 import responses
 
-from cryptomepay import Client, PRODUCTION_URL, SANDBOX_URL, PaymentStatus
+from cryptomepay import Client, PRODUCTION_URL, PaymentStatus
 
 
 @pytest.fixture
@@ -33,18 +33,11 @@ class TestClient:
         )
         assert client.base_url == 'https://custom.example.com/api/v1'
 
-    def test_use_sandbox(self, client):
-        """Test switching to sandbox."""
-        result = client.use_sandbox()
-        assert client.base_url == SANDBOX_URL
-        assert result is client  # Returns self for chaining
-
-    def test_use_production(self, client):
-        """Test switching to production."""
-        client.use_sandbox()
-        result = client.use_production()
-        assert client.base_url == PRODUCTION_URL
-        assert result is client
+    def test_currency_required(self, client):
+        with pytest.raises(TypeError):
+            client.create_payment(order_id='TEST', amount=1, notify_url='https://example.com')
+        with pytest.raises(ValueError):
+            client.create_payment(order_id='TEST', amount=1, currency='EUR', notify_url='https://example.com')
 
 
 class TestSignature:
@@ -61,7 +54,7 @@ class TestSignature:
         signature1 = client._generate_signature(params)
         signature2 = client._generate_signature(params)
 
-        assert len(signature1) == 32
+        assert len(signature1) == 64
         assert signature1 == signature2
 
     def test_signature_order_independent(self, client):
@@ -169,6 +162,7 @@ class TestCreatePayment:
 
         result = client.create_payment(
             order_id='ORDER_001',
+            currency='CNY',
             amount=100.00,
             notify_url='https://example.com/webhook',
             chain_type='BSC',
@@ -177,6 +171,11 @@ class TestCreatePayment:
         assert result['status_code'] == 200
         assert result['data']['trade_id'] == 'CP123456789'
         assert result['data']['actual_amount'] == 15.6250
+        import json
+        body = json.loads(responses.calls[0].request.body)
+        assert body['currency'] == 'CNY'
+        assert client.verify_webhook_signature(body)
+        assert not client.verify_webhook_signature({**body, 'currency': 'USD'})
 
     @responses.activate
     def test_create_payment_with_redirect(self, client):
@@ -190,6 +189,7 @@ class TestCreatePayment:
 
         result = client.create_payment(
             order_id='ORDER_001',
+            currency='CNY',
             amount=100.00,
             notify_url='https://example.com/webhook',
             redirect_url='https://example.com/success',
@@ -206,7 +206,7 @@ class TestQueryPayment:
         """Test querying by trade_id."""
         responses.add(
             responses.GET,
-            f'{PRODUCTION_URL}/order/query',
+            f'{PRODUCTION_URL}/merchant/order/query',
             json={
                 'status_code': 200,
                 'message': 'success',
@@ -230,7 +230,7 @@ class TestQueryPayment:
         """Test querying by order_id."""
         responses.add(
             responses.GET,
-            f'{PRODUCTION_URL}/order/query',
+            f'{PRODUCTION_URL}/merchant/order/query',
             json={'status_code': 200, 'data': {'order_id': 'ORDER_001'}},
             status=200,
         )

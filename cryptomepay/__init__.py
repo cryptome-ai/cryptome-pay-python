@@ -14,6 +14,7 @@ Example usage::
 
     payment = client.create_payment(
         order_id='ORDER_001',
+        currency='CNY',
         amount=100.00,
         notify_url='https://example.com/webhook',
         chain_type='BSC'
